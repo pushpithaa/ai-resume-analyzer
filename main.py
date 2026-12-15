@@ -22,7 +22,7 @@ app.add_middleware(
 )
 
 # Initialize Gemini client (reads GEMINI_API_KEY from environment)
-client = genai.Client (api_keyos.getenv("GEMINI_API_KEY", ""))
+client = genai.Client (api_key=os.getenv("GEMINI_API_KEY", ""))
 
 class ResumeAnalysis(BaseModel):
     ats_score: int
