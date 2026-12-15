@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATS Command Center — AI Resume Analyzer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --lime: #bfff00;
+      --violet: #a855f7;
+      --pink: #cd1364;
+      --bg-void: #131314;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(ellipse 65% 45% at 10% 8%, rgba(168, 85, 247, 0.20), transparent 60%),
+        radial-gradient(ellipse 55% 40% at 92% 15%, rgba(191, 255, 0, 0.12), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 55% 95%, rgba(255, 42, 133, 0.14), transparent 65%),
+        linear-gradient(rgba(191, 255, 0, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(168, 85, 247, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+
+    .cyber-panel {
+      background: linear-gradient(165deg, rgba(15, 18, 34, 0.88) 0%, rgba(9, 11, 22, 0.92) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(191, 255, 0, 0.18);
+      box-shadow:
+        0 20px 50px -15px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(168, 85, 247, 0.15) inset;
+    }
+
+    .cyber-panel-violet {
+      border-color: rgba(168, 85, 247, 0.30);
+      box-shadow:
+        0 20px 50px -15px rgba(0, 0, 0, 0.85),
+        0 0 30px -12px rgba(168, 85, 247, 0.25);
+    }
+
+    .launch-btn {
+      background: linear-gradient(90deg, #bfff00 0%, #84cc16 45%, #a855f7 100%);
+      color: #05060b;
+      box-shadow: 0 0 28px rgba(191, 255, 0, 0.35), 0 0 18px rgba(168, 85, 247, 0.25);
+      transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.2s ease;
+    }
+
+    .launch-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+      box-shadow: 0 0 38px rgba(191, 255, 0, 0.55), 0 0 28px rgba(255, 42, 133, 0.4);
+    }
+
+    @keyframes laserSweep {
+      0%, 100% { top: 6%; opacity: 0.25; }
+      50% { top: 88%; opacity: 0.95; }
+    }
+
+    .laser-bar {
+      animation: laserSweep 3.6s ease-in-out infinite;
+    }
+
+    .ring-anim {
+      transition: stroke-dashoffset 1.1s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.35s ease;
+    }
+
+    .bar-anim {
+      transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .no-print { display: none !important; }
+      .cyber-panel, .cyber-panel-violet {
+        background: #fff !important;
+        color: #000 !important;
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen font-sans relative overflow-x-hidden selection:bg-[#bfff00] selection:text-slate-950">
+
+  <!-- Background Resume & Scanner Artwork Layer -->
+  <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden no-print" aria-hidden="true">
+    <!-- Top-Right Resume & Match Node Diagram -->
+    <svg class="absolute -top-6 right-4 w-72 h-72 opacity-[0.08]" viewBox="0 0 260 260" fill="none">
+      <rect x="30" y="24" width="140" height="190" rx="12" stroke="#bfff00" stroke-width="2" />
+      <circle cx="64" cy="58" r="14" stroke="#ff2a85" stroke-width="2" />
+      <line x1="88" y1="52" x2="150" y2="52" stroke="#bfff00" stroke-width="3" stroke-linecap="round" />
+      <line x1="88" y1="65" x2="132" y2="65" stroke="#a855f7" stroke-width="2" stroke-linecap="round" />
+      <line x1="46" y1="96" x2="154" y2="96" stroke="#a855f7" stroke-width="2" stroke-dasharray="5 5" />
+      <rect x="46" y="114" width="60" height="12" rx="6" fill="#bfff00" fill-opacity="0.35" />
+      <rect x="114" y="114" width="40" height="12" rx="6" fill="#ff2a85" fill-opacity="0.35" />
+      <rect x="46" y="136" width="88" height="12" rx="6" fill="#a855f7" fill-opacity="0.35" />
+      <circle cx="204" cy="186" r="34" stroke="#bfff00" stroke-width="2" stroke-dasharray="6 4" />
+      <path d="M192 186L201 195L218 177" stroke="#bfff00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+
+    <!-- Bottom-Left ATS Wave / Matrix -->
+    <svg class="absolute bottom-4 left-4 w-64 h-48 opacity-[0.08]" viewBox="0 0 260 180" fill="none">
+      <path d="M10 130 Q 65 40, 125 110 T 250 70" stroke="#a855f7" stroke-width="2.5" />
+      <path d="M10 150 Q 75 75, 135 130 T 250 105" stroke="#bfff00" stroke-width="2" stroke-dasharray="4 4" />
+      <circle cx="125" cy="110" r="5" fill="#ff2a85" />
+      <circle cx="250" cy="70" r="5" fill="#bfff00" />
+    </svg>
+  </div>
+
+  <!-- Top Command Header -->
+  <header class="relative z-10 border-b border-purple-500/20 bg-slate-950/60 backdrop-blur-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#bfff00]/20 to-[#a855f7]/25 border border-[#bfff00]/50 flex items-center justify-center shadow-[0_0_20px_rgba(191,255,0,0.2)]">
+          <svg class="w-5 h-5 text-[#bfff00]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white">
+              RESUME<span class="text-[#bfff00]">.SCAN</span><span class="text-[#ff2a85]">//AI</span>
+            </h1>
+            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-purple-500/20 text-purple-200 border border-purple-400/30">
+              v2.0 NEON
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">PDF Resume vs. Job Description Intelligence Engine</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
+        <span class="w-2 h-2 rounded-full bg-[#bfff00] shadow-[0_0_8px_#bfff00]"></span>
+        <span>ENGINE READY</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Split-Screen Workspace -->
+  <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-8">
+    <div class="grid lg:grid-cols-12 gap-7 items-start">
+
+      <!-- LEFT COLUMN: Scanner Input Console (5 cols) -->
+      <section class="lg:col-span-5 cyber-panel rounded-2xl p-5 sm:p-6 lg:sticky lg:top-6 no-print">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-mono uppercase tracking-wider text-[#bfff00]">01 // Input Console</h2>
+          <button type="button" id="resetFormBtn" class="text-xs text-slate-400 hover:text-[#ff2a85] transition">
+            Clear All
+          </button>
+        </div>
+
+        <form id="analyzeForm" class="space-y-5">
+          <!-- PDF Dropzone with Live Laser Overlay -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-purple-200 mb-2">
+              Target Resume (PDF)
+            </label>
+            <div id="dropZone"
+              class="relative overflow-hidden rounded-xl border border-dashed border-[#bfff00]/40 bg-[#070913]/90 hover:border-[#ff2a85] transition p-5 text-center cursor-pointer">
+              <!-- Animated Laser Bar -->
+              <div class="laser-bar pointer-events-none absolute left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#bfff00] to-transparent"></div>
+
+              <input type="file" id="resumeFile" accept=".pdf" required
+                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+
+              <svg class="w-8 h-8 mx-auto text-[#a855f7] mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              <p class="text-sm font-semibold text-white">Drop PDF resume or click to select</p>
+              <p class="text-[11px] text-slate-400 mt-1">Text-selectable PDF recommended</p>
+
+              <div id="filePill" class="hidden mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#bfff00]/15 border border-[#bfff00]/50 text-[#bfff00] text-xs font-mono">
+                <span id="fileName" class="truncate max-w-[180px]"></span>
+                <span id="fileSize" class="text-slate-300"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- JD Presets -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="jobDesc" class="text-xs font-semibold uppercase tracking-wider text-purple-200">
+                Job Description
+              </label>
+              <span class="text-[11px] text-slate-400">Presets:</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mb-2.5">
+              <button type="button" data-preset="video"
+                class="preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-purple-950/60 border border-purple-500/30 text-purple-200 hover:border-[#bfff00] hover:text-[#bfff00] transition">
+                Video / Media
+              </button>
+              <button type="button" data-preset="dev"
+                class="preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-purple-950/60 border border-purple-500/30 text-purple-200 hover:border-[#bfff00] hover:text-[#bfff00] transition">
+                Developer
+              </button>
+              <button type="button" data-preset="ops"
+                class="preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-purple-950/60 border border-purple-500/30 text-purple-200 hover:border-[#bfff00] hover:text-[#bfff00] transition">
+                Ops / Lead
+              </button>
+            </div>
+
+            <textarea id="jobDesc" rows="7" required
+              placeholder="Paste responsibilities, required tools, and role expectations..."
+              class="w-full rounded-xl bg-[#070913]/90 border border-purple-500/30 p-3.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-[#bfff00] focus:ring-1 focus:ring-[#bfff00]/50 transition"></textarea>
+          </div>
+
+          <button type="submit" id="submitBtn"
+            class="w-full py-3.5 px-5 rounded-xl launch-btn font-extrabold text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <span>Execute ATS Scan</span>
+          </button>
+        </form>
+
+        <!-- Error Box -->
+        <div id="errorBox" class="hidden mt-4 rounded-xl bg-[#ff2a85]/15 border border-[#ff2a85]/60 text-rose-200 px-4 py-3 text-xs font-medium"></div>
+      </section>
+
+      <!-- RIGHT COLUMN: Diagnostic Telemetry Output (7 cols) -->
+      <section class="lg:col-span-7 space-y-6">
+
+        <!-- Idle State Placeholder -->
+        <div id="idleState" class="cyber-panel cyber-panel-violet rounded-2xl p-10 text-center flex flex-col items-center justify-center min-h-[420px]">
+          <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-[#a855f7]/20 via-[#ff2a85]/15 to-[#bfff00]/20 border border-purple-400/30 flex items-center justify-center mb-4">
+            <svg class="w-10 h-10 text-[#bfff00]" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-white">Awaiting Resume Telemetry</h3>
+          <p class="text-sm text-slate-400 max-w-md mt-1.5">
+            Upload a PDF resume and paste a Job Description on the left to inspect ATS match score, skill gaps, and tailored resume bullets.
+          </p>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loader" class="hidden cyber-panel rounded-2xl p-12 text-center">
+          <div class="w-14 h-14 mx-auto rounded-full border-4 border-[#a855f7]/30 border-t-[#bfff00] animate-spin shadow-[0_0_25px_rgba(191,255,0,0.35)]"></div>
+          <p class="text-[#bfff00] font-mono text-sm mt-4 tracking-wide">EXTRACTING TOKENS & SCORING FIT...</p>
+          <p class="text-xs text-slate-400 mt-1">Comparing resume structure against job requirements</p>
+        </div>
+
+        <!-- Results Dashboard -->
+        <div id="results" class="hidden space-y-6">
+
+          <!-- Export Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+            <span class="text-xs font-mono uppercase tracking-wider text-[#bfff00]">02 // Diagnostic Report</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="copyBtn"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 border border-purple-400/40 text-purple-200 hover:border-[#bfff00] hover:text-[#bfff00] transition">
+                Copy Report
+              </button>
+              <button type="button" id="txtBtn"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#bfff00]/15 border border-[#bfff00]/50 text-[#bfff00] hover:bg-[#bfff00]/25 transition">
+                Export .doc
+              </button>
+              <button type="button" id="printBtn"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#ff2a85]/15 border border-[#ff2a85]/50 text-pink-200 hover:bg-[#ff2a85]/25 transition">
+                Print / PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- Hero Score + Sub-Metrics + Verdict -->
+          <div class="cyber-panel rounded-2xl p-6">
+            <div class="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-white/10">
+              <!-- Radial SVG Score Gauge -->
+              <div class="relative w-36 h-36 flex-shrink-0 flex items-center justify-center">
+                <svg class="w-36 h-36 -rotate-90" viewBox="0 0 130 130">
+                  <circle cx="65" cy="65" r="55" stroke="rgba(255,255,255,0.08)" stroke-width="10" fill="none" />
+                  <circle id="scoreArc" cx="65" cy="65" r="55" stroke="#bfff00" stroke-width="10"
+                    stroke-linecap="round" fill="none" stroke-dasharray="345.57" stroke-dashoffset="345.57"
+                    class="ring-anim" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span id="scoreNum" class="text-3xl font-black text-[#bfff00]">0%</span>
+                  <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400">ATS FIT</span>
+                </div>
+              </div>
+
+              <!-- Verdict & Status Pill -->
+              <div class="text-center sm:text-left flex-1">
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 mb-2">
+                  <h2 class="text-xl font-bold text-white">Overall Verdict</h2>
+                  <span id="fitTag" class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide"></span>
+                </div>
+                <p id="verdictCopy" class="text-sm text-slate-300 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <!-- 3 Visual Telemetry Bars -->
+            <div class="grid sm:grid-cols-3 gap-4 pt-5">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-400">Keyword Match</span>
+                  <span id="kwBarLabel" class="font-mono font-bold text-[#bfff00]">0%</span>
+                </div>
+                <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="kwBar" class="h-full w-0 bg-[#bfff00] bar-anim rounded-full"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-400">Role Alignment</span>
+                  <span id="alignBarLabel" class="font-mono font-bold text-purple-300">0%</span>
+                </div>
+                <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="alignBar" class="h-full w-0 bg-[#a855f7] bar-anim rounded-full"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-400">Actionability</span>
+                  <span id="actBarLabel" class="font-mono font-bold text-[#ff2a85]">0%</span>
+                </div>
+                <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="actBar" class="h-full w-0 bg-[#ff2a85] bar-anim rounded-full"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Skills & Gaps Matrix -->
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="cyber-panel rounded-2xl p-5">
+              <h3 class="text-sm font-mono uppercase tracking-wider text-[#bfff00] mb-3">Matched Skills</h3>
+              <div id="matchedBox" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="cyber-panel cyber-panel-violet rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-mono uppercase tracking-wider text-[#ff2a85]">Missing Keywords</h3>
+                <span class="text-[10px] text-slate-400">Click to highlight</span>
+              </div>
+              <div id="missingBox" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <!-- Strengths & Improvements -->
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="cyber-panel rounded-2xl p-5">
+              <h3 class="text-sm font-mono uppercase tracking-wider text-purple-300 mb-3">Key Strengths</h3>
+              <ul id="strengthsUl" class="space-y-2.5 text-sm text-slate-300"></ul>
+            </div>
+
+            <div class="cyber-panel rounded-2xl p-5">
+              <h3 class="text-sm font-mono uppercase tracking-wider text-[#ff2a85] mb-3">Priority Fixes</h3>
+              <ul id="fixesUl" class="space-y-2.5 text-sm text-slate-300"></ul>
+            </div>
+          </div>
+
+          <!-- Tailored Bullet Rewrites -->
+          <div class="cyber-panel rounded-2xl p-6">
+            <div class="flex items-center justify-between mb-3.5">
+              <h3 class="text-sm font-mono uppercase tracking-wider text-[#bfff00]">High-Impact Bullet Rewrites</h3>
+              <span class="text-xs text-slate-400">Ready for resume</span>
+            </div>
+            <ul id="bulletsUl" class="space-y-3 text-sm text-slate-200"></ul>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById("analyzeForm");
+    const idleState = document.getElementById("idleState");
+    const loader = document.getElementById("loader");
+    const results = document.getElementById("results");
+    const errorBox = document.getElementById("errorBox");
+    const submitBtn = document.getElementById("submitBtn");
+    const resumeInput = document.getElementById("resumeFile");
+    const jobDesc = document.getElementById("jobDesc");
+
+    let currentReport = null;
+
+    const JD_PRESETS = {
+      video:
+        "Role: Creative Video Editor & Content Creator\nResponsibilities:\n- Edit short-form and long-form videos with engaging pacing, transitions, motion graphics, and sound design.\n- Create visual assets, thumbnails, and social media campaigns.\n- Collaborate on creative storytelling and deliver polished cuts on deadline.\nRequired Skills: Premiere Pro, DaVinci Resolve, CapCut, After Effects, visual storytelling, color grading, audio sync, content strategy.",
+      dev:
+        "Role: Full-Stack / Python Developer\nResponsibilities:\n- Build scalable backend APIs with Python/FastAPI and clean responsive UIs with HTML, CSS, Tailwind, and JavaScript.\n- Design relational/JSON data schemas, debug issues, and maintain Git workflows.\nRequired Skills: Python, FastAPI, REST APIs, JavaScript, SQL/PostgreSQL, Git, problem-solving.",
+      ops:
+        "Role: Operations & Project Coordinator\nResponsibilities:\n- Coordinate cross-functional deliverables, timelines, and documentation.\n- Track workflows, resolve bottlenecks, and report progress to stakeholders.\nRequired Skills: Project coordination, workflow documentation, stakeholder communication, task prioritization, reporting."
+    };
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        jobDesc.value = JD_PRESETS[btn.dataset.preset] || "";
+      });
+    });
+
+    document.getElementById("resetFormBtn").addEventListener("click", () => {
+      form.reset();
+      jobDesc.value = "";
+      document.getElementById("filePill").classList.add("hidden");
+      errorBox.classList.add("hidden");
+    });
+
+    resumeInput.addEventListener("change", () => {
+      const f = resumeInput.files[0];
+      const pill = document.getElementById("filePill");
+      if (f) {
+        document.getElementById("fileName").textContent = f.name;
+        document.getElementById("fileSize").textContent = `• ${Math.max(1, Math.round(f.size / 1024))}KB`;
+        pill.classList.remove("hidden");
+      } else {
+        pill.classList.add("hidden");
+      }
+    });
+
+    function renderTelemetry(data) {
+      const score = Math.min(100, Math.max(0, Number(data.ats_score) || 0));
+      const arc = document.getElementById("scoreArc");
+      const scoreNum = document.getElementById("scoreNum");
+      const fitTag = document.getElementById("fitTag");
+      const circumference = 345.57;
+
+      scoreNum.textContent = `${score}%`;
+      arc.style.strokeDashoffset = circumference - (score / 100) * circumference;
+
+      if (score >= 75) {
+        arc.style.stroke = "#bfff00";
+        scoreNum.className = "text-3xl font-black text-[#bfff00]";
+        fitTag.textContent = "HIGH FIT";
+        fitTag.className = "px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide bg-[#bfff00]/15 text-[#bfff00] border border-[#bfff00]/40";
+      } else if (score >= 50) {
+        arc.style.stroke = "#a855f7";
+        scoreNum.className = "text-3xl font-black text-purple-300";
+        fitTag.textContent = "PARTIAL FIT";
+        fitTag.className = "px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide bg-purple-500/20 text-purple-200 border border-purple-400/40";
+      } else {
+        arc.style.stroke = "#ff2a85";
+        scoreNum.className = "text-3xl font-black text-[#ff2a85]";
+        fitTag.textContent = "LOW FIT";
+        fitTag.className = "px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide bg-[#ff2a85]/15 text-pink-200 border border-[#ff2a85]/50";
+      }
+
+      const totalSkills = (data.matching_skills?.length || 0) + (data.missing_skills?.length || 0);
+      const kwPct = totalSkills > 0 ? Math.round(((data.matching_skills?.length || 0) / totalSkills) * 100) : score;
+      const alignPct = Math.min(100, Math.max(10, Math.round(score * 0.92 + 6)));
+      const actPct = Math.min(100, Math.max(15, (data.rewritten_bullets?.length || 0) * 20));
+
+      document.getElementById("kwBarLabel").textContent = `${kwPct}%`;
+      document.getElementById("alignBarLabel").textContent = `${alignPct}%`;
+      document.getElementById("actBarLabel").textContent = `${actPct}%`;
+
+      requestAnimationFrame(() => {
+        document.getElementById("kwBar").style.width = `${kwPct}%`;
+        document.getElementById("alignBar").style.width = `${alignPct}%`;
+        document.getElementById("actBar").style.width = `${actPct}%`;
+      });
+    }
+
+    function reportText(data) {
+      return [
+        "ATS COMMAND CENTER — RESUME DIAGNOSTIC",
+        `Score: ${data.ats_score}%`,
+        `\nVerdict:\n${data.summary_verdict}`,
+        `\nMatched Skills:\n${(data.matching_skills || []).join(", ") || "None"}`,
+        `\nMissing Keywords:\n${(data.missing_skills || []).join(", ") || "None"}`,
+        `\nKey Strengths:\n${(data.strengths || []).map((x) => `- ${x}`).join("\n")}`,
+        `\nPriority Fixes:\n${(data.improvements || []).map((x) => `- ${x}`).join("\n")}`,
+        `\nBullet Rewrites:\n${(data.rewritten_bullets || []).map((x) => `* ${x}`).join("\n")}`
+      ].join("\n");
+    }
+
+    document.getElementById("copyBtn").addEventListener("click", async (e) => {
+      if (!currentReport) return;
+      await navigator.clipboard.writeText(reportText(currentReport));
+      const t = e.target.textContent;
+      e.target.textContent = "Copied!";
+      setTimeout(() => (e.target.textContent = t), 1500);
+    });
+
+    document.getElementById("txtBtn").addEventListener("click", () => {
+      if (!currentReport) return;
+      const blob = new Blob([reportText(currentReport)], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Resume_Scan_${currentReport.ats_score}pct.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorBox.classList.add("hidden");
+      idleState.classList.add("hidden");
+      results.classList.add("hidden");
+      loader.classList.remove("hidden");
+      submitBtn.disabled = true;
+
+      const fd = new FormData();
+      fd.append("resume", resumeInput.files[0]);
+      fd.append("job_description", jobDesc.value);
+
+      try {
+        const res = await fetch("/analyze", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Analysis failed");
+
+        currentReport = data;
+        renderTelemetry(data);
+        document.getElementById("verdictCopy").textContent = data.summary_verdict;
+
+        const matchedBox = document.getElementById("matchedBox");
+        matchedBox.innerHTML = data.matching_skills?.length
+          ? data.matching_skills
+              .map(
+                (s) =>
+                  `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#bfff00]/10 text-[#bfff00] border border-[#bfff00]/35">${s}</span>`
+              )
+              .join("")
+          : `<span class="text-xs text-slate-500">No matching skills detected</span>`;
+
+        const missingBox = document.getElementById("missingBox");
+        missingBox.innerHTML = data.missing_skills?.length
+          ? data.missing_skills
+              .map(
+                (s) =>
+                  `<button type="button" onclick="this.classList.toggle('ring-2'); this.classList.toggle('ring-[#bfff00]');"
+                    class="px-3 py-1 rounded-full text-xs font-semibold bg-[#ff2a85]/12 text-pink-200 border border-[#ff2a85]/40 hover:border-[#bfff00] transition cursor-pointer">${s}</button>`
+              )
+              .join("")
+          : `<span class="text-xs text-slate-500">No missing keywords</span>`;
+
+        document.getElementById("strengthsUl").innerHTML = (data.strengths || [])
+          .map((s) => `<li class="flex items-start gap-2"><span class="text-[#bfff00] font-bold">›</span><span>${s}</span></li>`)
+          .join("");
+
+        document.getElementById("fixesUl").innerHTML = (data.improvements || [])
+          .map((s) => `<li class="flex items-start gap-2"><span class="text-[#ff2a85] font-bold">›</span><span>${s}</span></li>`)
+          .join("");
+
+        document.getElementById("bulletsUl").innerHTML = (data.rewritten_bullets || [])
+          .map(
+            (b) => `
+            <li class="p-3.5 rounded-xl bg-[#070913]/85 border border-purple-500/25 flex items-start justify-between gap-3">
+              <span class="leading-relaxed">${b}</span>
+              <button type="button"
+                onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent); this.textContent='Copied'; setTimeout(()=>this.textContent='Copy',1300);"
+                class="flex-shrink-0 px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-purple-950/90 border border-purple-400/40 text-[#bfff00] hover:border-[#bfff00] transition">
+                Copy
+              </button>
+            </li>`
+          )
+          .join("");
+
+        results.classList.remove("hidden");
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.classList.remove("hidden");
+        idleState.classList.remove("hidden");
+      } finally {
+        loader.classList.add("hidden");
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
+</html>
